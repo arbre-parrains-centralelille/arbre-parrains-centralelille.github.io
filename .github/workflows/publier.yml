@@ -1,4 +1,5 @@
-# Exporte les données depuis Grist, les valide, archive le JSON dans git et publie le site.
+# Exporte les données depuis Grist, les valide et publie le site.
+# Aucun nom n'est écrit dans git : le dépôt est public et son historique ne s'efface pas.
 # Si la validation échoue, rien n'est publié : le site garde la dernière version valide.
 name: Publier le site
 
@@ -11,7 +12,7 @@ on:
     paths: ["site/**", "pipeline/**", ".github/workflows/**"]
 
 permissions:
-  contents: write   # pour archiver le JSON
+  contents: write   # pour le commit d'activité (dernière étape)
   pages: write
   id-token: write
 
@@ -35,27 +36,43 @@ jobs:
       - name: Tests
         run: python -m unittest -v
 
+      - id: pages
+        uses: actions/configure-pages@v5
+
+      # Sert de comparaison : si rien n'a changé, la date affichée sur le site ne bouge pas.
+      - name: Récupérer les données actuellement en ligne
+        env:
+          SITE: ${{ steps.pages.outputs.base_url }}
+        run: |
+          mkdir -p site/data
+          if curl -fsSL --retry 2 "$SITE/data/arbre.json" -o /tmp/arbre.json && python -m json.tool /tmp/arbre.json > /dev/null; then
+            mv /tmp/arbre.json site/data/arbre.json
+          else
+            echo "Pas de données en ligne : export complet."
+          fi
+
       - name: Export depuis Grist et validation
-        if: vars.GRIST_DOC_ID != ''
         env:
           GRIST_DOC_ID: ${{ vars.GRIST_DOC_ID }}
           GRIST_SERVEUR: ${{ vars.GRIST_SERVEUR || 'https://docs.getgrist.com' }}
           GRIST_API_KEY: ${{ secrets.GRIST_API_KEY }}
         run: python -m pipeline.exporter --source grist
 
-      - name: Archiver les données dans git
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add site/data/arbre.json
-          if ! git diff --cached --quiet; then
-            git commit -m "Données : export Grist du $(date -u +%F)"
-            git push
-          fi
-
-      - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
       - id: deploiement
         uses: actions/deploy-pages@v4
+
+      # GitHub coupe les exécutions planifiées d'un dépôt public après 60 jours sans activité.
+      - name: Garder la mise à jour de nuit active
+        run: |
+          age=$(( ($(date +%s) - $(git log -1 --format=%ct)) / 86400 ))
+          if [ "$age" -ge 45 ]; then
+            date -u +%F > .github/derniere-activite.txt
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add .github/derniere-activite.txt
+            git commit -m "Activité : garde la mise à jour de nuit active"
+            git push
+          fi

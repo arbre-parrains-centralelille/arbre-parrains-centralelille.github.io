@@ -33,7 +33,7 @@ def cle(t):
 '''
 
 # Découpe « Nom_Prénom » (format du mercato) ou, à défaut, « Prénom Nom ».
-# Si seule la 2e partie est en MAJUSCULES (« Fanghao_HOU »), c'est elle le nom.
+# Si seule la 2e partie est en MAJUSCULES (« Camille_EXEMPLE »), c'est elle le nom.
 # Les commentaires entre parenthèses sont retirés.
 DECOUPE = r'''import re
 s = re.sub(r"\(.*\)", " ", $fillot_brut or "")
@@ -118,7 +118,7 @@ for p in precedente:
     for c in $cles_parrain:
         mots = set(c.split())
         if len(mots) >= 2 and (mots <= mots_p or mots_p <= mots):
-            score = max(score, 0.9)  # ex. « Esther Zhou » dans « Wenrui (Esther) Zhou »
+            score = max(score, 0.9)  # ex. « Alix Exemple » dans « Camille (Alix) Exemple »
     scores.append((score, p))
 scores.sort(key=lambda x: -x[0])
 if scores and scores[0][0] >= 0.85 and (len(scores) == 1 or scores[0][0] - scores[1][0] >= 0.05):

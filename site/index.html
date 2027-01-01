@@ -6,6 +6,20 @@
   <meta name="theme-color" content="#376795">
   <title>Arbre des parrains · Centrale Lille</title>
   <meta name="description" content="Retrouve un étudiant de Centrale Lille et toute sa famille de parrains et fillots.">
+  <!-- Pas de référencement. Ne pas bloquer le site dans un robots.txt : Google ne lirait plus cette balise. -->
+  <meta name="robots" content="noindex, nofollow">
+  <!-- Aperçu du lien (Facebook, Messenger…). Adresses absolues : à changer si le nom de domaine change. -->
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="fr_FR">
+  <meta property="og:site_name" content="Arbre des parrains">
+  <meta property="og:title" content="Retrouve ta famille de parrainage">
+  <meta property="og:description" content="Ton parrain, tes co-fillots et toute ta descendance à Centrale Lille, promo par promo.">
+  <meta property="og:url" content="https://arbre-parrains.fr/">
+  <meta property="og:image" content="https://arbre-parrains.fr/apercu.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Arbre des parrains de Centrale Lille : retrouve ta famille">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
 </head>
@@ -65,7 +79,7 @@
     <p>Données issues de l'historique des parrainages, mises à jour par le BDE.
       <span id="maj"></span></p>
     <p>Une erreur, ou tu veux être retiré·e de l'arbre ? <a class="contact" href="#">Écris-nous</a>.</p>
-    <details class="rgpd">
+    <details class="rgpd" id="donnees-personnelles">
       <summary>Données personnelles</summary>
       <p>Ce site publie uniquement le prénom, le nom, la promo et les liens de parrainage des étudiant·es,
         issus de l'historique des parrainages tenu par les promos et le BDE. Il sert seulement à retrouver

@@ -2,7 +2,7 @@
 
 Usage :
     python -m pipeline.exporter --source grist   # production (GRIST_DOC_ID, GRIST_API_KEY)
-    python -m pipeline.exporter --source csv     # local, depuis data/grist_import/
+    python -m pipeline.exporter --source csv     # local, données fictives de data/exemple/
 
 Code de sortie 1 si la validation trouve des erreurs : rien n'est écrit.
 """
@@ -77,13 +77,13 @@ def main():
     args.sortie.parent.mkdir(parents=True, exist_ok=True)
     donnees = construire_json(promos, personnes)
     # Données identiques à l'export précédent : on ne touche pas au fichier, pour que
-    # la date affichée reste celle du dernier vrai changement (et éviter un commit vide).
+    # la date affichée reste celle du dernier vrai changement (le workflow récupère d'abord le JSON en ligne).
     if args.sortie.exists():
         ancien = json.loads(args.sortie.read_text(encoding="utf-8"))
         if ancien.get("promos") == donnees["promos"] and ancien.get("personnes") == donnees["personnes"]:
             print("Aucun changement depuis le dernier export.")
             return
-    # Une personne par ligne : l'historique git montre clairement qui a changé.
+    # Une personne par ligne : le fichier reste lisible et facile à comparer.
     compact = lambda x: json.dumps(x, ensure_ascii=False, separators=(",", ":"))
     texte = (
         f'{{"genere_le":{compact(donnees["genere_le"])},\n"promos":{compact(donnees["promos"])},\n"personnes":[\n'
