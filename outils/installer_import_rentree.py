@@ -27,7 +27,8 @@ TABLE = "Import_rentree"
 # « – » disparaîtraient en collant les mots (« D’Hu » -> « dhu » au lieu de « d hu »).
 CLE = r'''import re, unicodedata
 def cle(t):
-    t = re.sub(r"[\s\-–—'’_()]+", " ", t or "")
+    t = re.sub(r"[\s\-–—'’_()]+", " ", t or "").lower()
+    t = t.replace("œ", "oe").replace("æ", "ae")
     t = unicodedata.normalize("NFKD", t).encode("ascii", "ignore").decode()
     return re.sub(r"\s+", " ", t).strip().lower()
 '''
@@ -36,7 +37,7 @@ def cle(t):
 # Si seule la 2e partie est en MAJUSCULES (« Camille_EXEMPLE »), c'est elle le nom.
 # Les commentaires entre parenthèses sont retirés.
 DECOUPE = r'''import re
-s = re.sub(r"\(.*\)", " ", $fillot_brut or "")
+s = re.sub(r"\([^)]*\)", " ", $fillot_brut or "")
 s = re.sub(r"\s+", " ", s).strip()
 if not re.search(r"[^\W\d_]", s):  # ligne sans lettre (ex. numéro de groupe)
     return ""

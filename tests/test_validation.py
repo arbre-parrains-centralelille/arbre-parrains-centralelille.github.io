@@ -30,6 +30,20 @@ class TestValidation(unittest.TestCase):
         erreurs, _ = valider(PROMOS, [pers(1, "Clément", 2026), pers(2, "clement", 2026)])
         self.assertTrue(any("Doublon" in e for e in erreurs))
 
+    def test_doublon_ligature(self):
+        erreurs, _ = valider(PROMOS, [pers(1, "Lœtitia", 2026), pers(2, "Loetitia", 2026)])
+        self.assertTrue(any("Doublon" in e for e in erreurs))
+
+    def test_promo_vide_ou_aberrante(self):
+        for promo in (0, None, 20229):
+            erreurs, _ = valider(PROMOS + [{"id": 4, "promo": promo, "nom": ""}], [pers(1, "Anne", 2026)])
+            self.assertTrue(any("Promo invalide" in e for e in erreurs), promo)
+
+    def test_aucune_personne(self):
+        """Une table Personnes vide ne doit pas remplacer le site par un arbre vide."""
+        erreurs, _ = valider(PROMOS, [])
+        self.assertTrue(any("Aucune personne" in e for e in erreurs))
+
     def test_homonymes_de_promos_differentes(self):
         erreurs, _ = valider(PROMOS, [pers(1, "Manon", 2026), pers(2, "Manon", 2027)])
         self.assertEqual(erreurs, [])
@@ -60,11 +74,11 @@ class TestValidation(unittest.TestCase):
     def test_rapport_public_sans_nom(self):
         """Le rapport de GitHub Actions est public : aucun nom ne doit y figurer."""
         ps = [pers(1, "Anne", 2026), pers(2, "Anne", 2026), pers(3, "Bob", 2027, "Jean Dupont (2026)"),
-              pers(4, "Cleo", 2028, 1, nom="")]
+              pers(4, "Cleo", 2028, 1, nom=""), pers(5, "Zoe", "Durand")]
         with mock.patch.dict(os.environ, {"GITHUB_ACTIONS": "true"}):
             texte = "\n".join(sum(valider(PROMOS, ps), []))
         self.assertIn("ligne 3", texte)
-        for nom in ("Anne", "Bob", "Cleo", "Dupont", "Test"):
+        for nom in ("Anne", "Bob", "Cleo", "Dupont", "Zoe", "Durand", "Test"):
             self.assertNotIn(nom, texte)
 
     def test_exemple_valide(self):
