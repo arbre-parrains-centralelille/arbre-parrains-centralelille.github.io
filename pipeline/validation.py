@@ -4,6 +4,7 @@
 - Avertissement : publié quand même, mais signalé dans le rapport.
 """
 
+import os
 import re
 import unicodedata
 from collections import defaultdict
@@ -22,7 +23,14 @@ def est_inconnu(p):
     return p["prenom"] == "?"
 
 
+def noms_masques():
+    """Dans GitHub Actions, le rapport est public : on n'y écrit que les numéros de ligne Grist."""
+    return os.environ.get("GITHUB_ACTIONS") == "true"
+
+
 def libelle(p):
+    if noms_masques():
+        return f"promo {p['promo']} [ligne {p['id']}]"
     return " ".join(x for x in (p["prenom"], p["nom"]) if x) + f" ({p['promo']})" + f" [ligne {p['id']}]"
 
 
@@ -65,7 +73,8 @@ def valider(promos, personnes):
         if parrain is None:
             continue
         if not isinstance(parrain, int) or parrain not in par_id:
-            erreurs.append(f"Parrain non reconnu ({parrain!r}) : {libelle(p)}")
+            valeur = "" if noms_masques() else f" ({parrain!r})"
+            erreurs.append(f"Parrain non reconnu{valeur} : {libelle(p)}")
             continue
         if parrain == p["id"]:
             erreurs.append(f"Est son propre parrain : {libelle(p)}")

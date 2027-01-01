@@ -1,0 +1,6 @@
+prenom,nom,promo,parrain
+Alix,Exemple,2026,
+Bob,Exemple,2027,Alix Exemple (2026)
+Camille,Exemple,2027,Alix Exemple (2026)
+Dominique,Exemple,2028,Bob Exemple (2027)
+Élie,Exemple,2028,Camille Exemple (2027)

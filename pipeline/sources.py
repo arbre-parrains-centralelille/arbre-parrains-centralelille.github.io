@@ -119,8 +119,8 @@ def lire_grist():
 
 # --- CSV local (fichiers d'import Grist) ----------------------------------------
 
-def lire_csv(dossier=RACINE / "data" / "grist_import"):
-    """Lit promos.csv et personnes.csv (parrain désigné par « Prénom Nom (promo) »).
+def lire_csv(dossier=RACINE / "data" / "exemple"):
+    """Lit les données fictives d'exemple : promos.csv et personnes.csv (parrain désigné par « Prénom Nom (promo) »).
 
     Les id sont attribués dans l'ordre des lignes, comme le ferait Grist à l'import.
     """

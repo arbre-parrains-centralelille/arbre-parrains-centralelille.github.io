@@ -178,7 +178,8 @@ a:hover { color: var(--encre); }
 .fiche .legende li { display: flex; align-items: center; gap: .4rem; }
 .fiche .legende .l-lignee { width: 18px; height: 4px; border-radius: 2px; background: var(--ardoise); }
 .fiche .legende .l-fratrie { width: 11px; height: 11px; border-radius: 2px; background: var(--fratrie); border: 1px solid var(--fratrie-bord); }
-.fiche .signaler { font-size: .78rem; }
+.fiche .liens { display: flex; flex-wrap: wrap; gap: .2rem 1rem; margin: 0; font-size: .78rem; }
+.fiche .lien-donnees { display: none; }   /* visible sur téléphone seulement, où le pied de page est masqué */
 
 /* Mini-carte : visible seulement quand l'arbre dépasse de l'écran. */
 .minicarte {
@@ -221,6 +222,7 @@ a:hover { color: var(--encre); }
 
 /* --- Pied de page ------------------------------------------------------------------------- */
 .pied {
+  flex: none; max-height: 65vh; overflow-y: auto;   /* mention dépliée sur petit écran : elle défile */
   padding: .6rem 1rem; padding-bottom: max(.6rem, env(safe-area-inset-bottom));
   text-align: center; font-size: .8rem; color: var(--discret);
   background: #fff; border-top: 1px solid var(--bordure);
@@ -247,7 +249,10 @@ a:hover { color: var(--encre); }
   }
   .fiche .badge { width: 40px; height: 40px; }
   .fiche h2 { font-size: 1.2rem; }
-  .fiche .promo, .fiche .famille, .fiche .legende, .fiche .signaler { display: none; }
+  .fiche .promo, .fiche .famille, .fiche .legende { display: none; }
+  .fiche { gap: .35rem; }
+  .fiche .lien-donnees { display: inline; }
+  .fiche .liens a { padding: .3rem 0; }
   .fiche .court { display: block; margin: 2px 0 0; font-size: .8rem; color: var(--texte-2); }
 
   .mode-arbre .pied { display: none; }

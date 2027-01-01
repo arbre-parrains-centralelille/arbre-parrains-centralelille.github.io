@@ -1,4 +1,6 @@
+import os
 import unittest
+from unittest import mock
 
 from pipeline import sources
 from pipeline.validation import valider
@@ -55,8 +57,18 @@ class TestValidation(unittest.TestCase):
         erreurs, _ = valider(PROMOS, [pers(1, "Anne", 2030)])
         self.assertTrue(any("Promo inconnue" in e for e in erreurs))
 
-    def test_migration_valide(self):
-        """Les fichiers d'import issus du Google Sheet passent la validation."""
+    def test_rapport_public_sans_nom(self):
+        """Le rapport de GitHub Actions est public : aucun nom ne doit y figurer."""
+        ps = [pers(1, "Anne", 2026), pers(2, "Anne", 2026), pers(3, "Bob", 2027, "Jean Dupont (2026)"),
+              pers(4, "Cleo", 2028, 1, nom="")]
+        with mock.patch.dict(os.environ, {"GITHUB_ACTIONS": "true"}):
+            texte = "\n".join(sum(valider(PROMOS, ps), []))
+        self.assertIn("ligne 3", texte)
+        for nom in ("Anne", "Bob", "Cleo", "Dupont", "Test"):
+            self.assertNotIn(nom, texte)
+
+    def test_exemple_valide(self):
+        """Les données fictives d'exemple passent la validation."""
         erreurs, _ = valider(*sources.lire_csv())
         self.assertEqual(erreurs, [])
 

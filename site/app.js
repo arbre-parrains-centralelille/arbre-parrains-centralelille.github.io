@@ -190,6 +190,11 @@ function lireHash() {
   document.body.classList.toggle("mode-arbre", !!p);
   if (p) afficher(p);
   else document.title = "Arbre des parrains · Centrale Lille";
+  if (location.hash === "#donnees-personnelles") {
+    const bloc = $("#donnees-personnelles");
+    bloc.open = true;
+    bloc.scrollIntoView({ block: "start" });
+  }
 }
 
 // --- Fiche (carte de la personne) --------------------------------------------------
@@ -247,7 +252,16 @@ function remplirFiche(p, racine, taille, generations) {
   signaler.href = lienContact();
   signaler.textContent = "Une erreur ? Écris-nous";
 
-  fiche.append(identite, fam, legende, signaler);
+  // Sur téléphone le pied de page est masqué dans la vue arbre : ce lien y ramène.
+  const donnees = document.createElement("a");
+  donnees.className = "lien-donnees";
+  donnees.href = "#donnees-personnelles";
+  donnees.textContent = "Données personnelles";
+  const liens = document.createElement("p");
+  liens.className = "liens";
+  liens.append(signaler, donnees);
+
+  fiche.append(identite, fam, legende, liens);
 }
 
 // --- Arbre ------------------------------------------------------------------------
@@ -490,6 +504,7 @@ function tuile(classe, nombre, libelle) {
 
 async function demarrer() {
   document.querySelectorAll(".pied .contact").forEach((a) => { a.href = lienContact(); });
+  document.querySelectorAll(".contact.adresse").forEach((a) => { a.textContent = CONTACT; });
   try {
     const donnees = await charger();
     const vivants = [...etat.personnes.values()].filter((p) => !p.inconnu);
