@@ -14,7 +14,8 @@ MAX_FILLOTS = 3
 
 def cle_nom(prenom, nom):
     """Même normalisation que la colonne `cle` de Grist (outils/installer_import_rentree.py)."""
-    s = re.sub(r"[\s\-–—'’_()]+", " ", f"{prenom} {nom}")
+    s = re.sub(r"[\s\-–—'’_()]+", " ", f"{prenom} {nom}").lower()
+    s = s.replace("œ", "oe").replace("æ", "ae")  # non décomposés par NFKD : ils disparaîtraient
     s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode()
     return re.sub(r"\s+", " ", s).strip().lower()
 
@@ -28,9 +29,15 @@ def noms_masques():
     return os.environ.get("GITHUB_ACTIONS") == "true"
 
 
+def promo_affichee(promo):
+    """Une promo non reconnue est un texte libre (un nom, si un collage est décalé d'une colonne) :
+    on ne le recopie pas dans le rapport public."""
+    return "non reconnue" if noms_masques() and not isinstance(promo, int) else promo
+
+
 def libelle(p):
     if noms_masques():
-        return f"promo {p['promo']} [ligne {p['id']}]"
+        return f"promo {promo_affichee(p['promo'])} [ligne {p['id']}]"
     return " ".join(x for x in (p["prenom"], p["nom"]) if x) + f" ({p['promo']})" + f" [ligne {p['id']}]"
 
 
@@ -40,16 +47,19 @@ def valider(promos, personnes):
     # --- Promos ---
     annees = {}
     for pr in promos:
-        if not isinstance(pr["promo"], int):
-            erreurs.append(f"Promo invalide (doit être une année entière) : {pr['promo']!r} [ligne {pr['id']}]")
+        # Une ligne vide ajoutée par mégarde dans Promos arrive avec la promo 0.
+        if not isinstance(pr["promo"], int) or not 1900 <= pr["promo"] <= 2100:
+            erreurs.append(f"Promo invalide (doit être une année entière) : {promo_affichee(pr['promo'])!r} [ligne {pr['id']}]")
         elif pr["promo"] in annees:
             erreurs.append(f"Promo en double : {pr['promo']}")
         else:
             annees[pr["promo"]] = pr["nom"]
         if not pr["nom"]:
-            avertissements.append(f"Promo {pr['promo']} sans nom")
+            avertissements.append(f"Promo {promo_affichee(pr['promo'])} sans nom [ligne {pr['id']}]")
 
     # --- Personnes ---
+    if not personnes:
+        erreurs.append("Aucune personne dans la table Personnes")
     par_id = {p["id"]: p for p in personnes}
     fillots = defaultdict(list)
     vus = {}
@@ -61,7 +71,7 @@ def valider(promos, personnes):
         if not p["prenom"] or not p["nom"]:
             avertissements.append(f"Nom incomplet : {libelle(p)}")
         if p["promo"] not in annees:
-            erreurs.append(f"Promo inconnue ({p['promo']!r}) : {libelle(p)}")
+            erreurs.append(f"Promo inconnue ({promo_affichee(p['promo'])!r}) : {libelle(p)}")
 
         if not est_inconnu(p):
             cle = (p["promo"], cle_nom(p["prenom"], p["nom"]))

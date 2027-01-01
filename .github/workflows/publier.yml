@@ -65,7 +65,9 @@ jobs:
         uses: actions/deploy-pages@v4
 
       # GitHub coupe les exécutions planifiées d'un dépôt public après 60 jours sans activité.
+      # À faire même si l'export a échoué : sinon une erreur laissée dans Grist finirait par arrêter les mises à jour.
       - name: Garder la mise à jour de nuit active
+        if: ${{ !cancelled() }}
         run: |
           age=$(( ($(date +%s) - $(git log -1 --format=%ct)) / 86400 ))
           if [ "$age" -ge 45 ]; then

@@ -15,7 +15,8 @@ const etat = { personnes: new Map(), fillots: new Map(), promos: {}, zoom: null,
 // --- Données ----------------------------------------------------------------
 
 function normaliser(s) {
-  return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[-–—'’._]/g, " ").trim();
+  return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
+    .replace(/œ/g, "oe").replace(/æ/g, "ae").replace(/[-–—'’._()]/g, " ").trim();
 }
 
 function nomComplet(p) {
@@ -51,6 +52,7 @@ async function charger() {
 
 const parNom = (a, b) => nomComplet(a).localeCompare(nomComplet(b), "fr");
 const parrainDe = (p) => (p.parrain != null ? etat.personnes.get(p.parrain) : null);
+const fondeFamille = (p) => p.parrain == null && etat.fillots.get(p.id).length > 0;
 
 function ancetres(p) {
   const liste = [];
@@ -79,6 +81,11 @@ function prochesA1(a, b) {
   return fautes + (a.length - i) + (b.length - j) <= 1;
 }
 
+// Le mot entier, ou son début (on cherche pendant la frappe) : lettre oubliée, remplacée ou en trop.
+function debutProche(mot, t) {
+  return prochesA1(mot, t) || [1, 0, -1].some((n) => prochesA1(mot.slice(0, t.length + n), t));
+}
+
 function rechercher(requete) {
   const termes = normaliser(requete).split(/\s+/).filter(Boolean);
   if (!termes.length) return [];
@@ -89,7 +96,7 @@ function rechercher(requete) {
     for (const t of termes) {
       if (p.mots.some((m) => m === t)) score += 3;
       else if (p.mots.some((m) => m.startsWith(t))) score += 2;
-      else if (t.length >= 4 && p.mots.some((m) => prochesA1(m.slice(0, t.length + 1), t) || prochesA1(m, t))) score += 1;
+      else if (t.length >= 4 && p.mots.some((m) => debutProche(m, t))) score += 1;
       else { score = 0; break; }
     }
     if (score) resultats.push({ p, score });
@@ -120,20 +127,27 @@ function nomSurligne(p, requete) {
 function sousTitre(p) {
   const parrain = parrainDe(p);
   const promo = etat.promos[p.promo] || `Promo ${p.promo}`;
-  return `${promo} · ${parrain ? `fillot·e de ${nomComplet(parrain)}` : "fondateur·rice de famille"}`;
+  const lien = parrain ? `fillot·e de ${nomComplet(parrain)}`
+    : fondeFamille(p) ? "fondateur·rice de famille" : "sans parrain ni fillot";
+  return `${promo} · ${lien}`;
 }
 
 function initRecherche(champ, liste) {
   let items = [], actif = -1;
 
   const fermer = () => { liste.hidden = true; champ.setAttribute("aria-expanded", "false"); actif = -1; };
-  const choisir = (p) => { fermer(); champ.value = ""; champ.blur(); allerA(p.id); };
+  const choisir = (p) => {
+    fermer(); champ.value = ""; champ.blur();
+    // Personne déjà affichée : l'adresse ne change pas, on ramène l'arbre sur elle.
+    if (location.hash === `#p=${p.id}`) placerAuDepart();
+    else allerA(p.id);
+  };
   const surligner = () => [...liste.children].forEach((li, i) => {
     li.setAttribute("aria-selected", i === actif);
     if (i === actif) li.scrollIntoView({ block: "nearest" });
   });
 
-  champ.addEventListener("input", () => {
+  const chercher = () => {
     items = rechercher(champ.value);
     liste.replaceChildren();
     if (!champ.value.trim()) return fermer();
@@ -165,7 +179,10 @@ function initRecherche(champ, liste) {
     surligner();
     liste.hidden = false;
     champ.setAttribute("aria-expanded", "true");
-  });
+  };
+  champ.addEventListener("input", chercher);
+  // La liste se ferme quand on quitte le champ (clavier du téléphone replié) : on la rouvre au retour.
+  champ.addEventListener("focus", () => { if (champ.value.trim()) chercher(); });
 
   champ.addEventListener("keydown", (e) => {
     if (liste.hidden) return;
@@ -507,7 +524,7 @@ async function demarrer() {
   try {
     const donnees = await charger();
     const vivants = [...etat.personnes.values()].filter((p) => !p.inconnu);
-    const familles = vivants.filter((p) => p.parrain == null).length;
+    const familles = [...etat.personnes.values()].filter(fondeFamille).length;
     const annees = Object.keys(etat.promos).map(Number);
     const nf = (x) => x.toLocaleString("fr-FR");
     $("#stats").replaceChildren(
