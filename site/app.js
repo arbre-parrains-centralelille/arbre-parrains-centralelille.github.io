@@ -504,7 +504,6 @@ function tuile(classe, nombre, libelle) {
 
 async function demarrer() {
   document.querySelectorAll(".pied .contact").forEach((a) => { a.href = lienContact(); });
-  document.querySelectorAll(".contact.adresse").forEach((a) => { a.textContent = CONTACT; });
   try {
     const donnees = await charger();
     const vivants = [...etat.personnes.values()].filter((p) => !p.inconnu);
